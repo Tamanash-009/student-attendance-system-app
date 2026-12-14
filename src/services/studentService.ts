@@ -8,7 +8,7 @@ export const studentService = {
     const { data, error } = await supabase.from(TABLE_NAME).select('*');
     if (error) {
       console.error('Error fetching students:', error);
-      return [];
+      throw error;
     }
     return data as Student[];
   },
