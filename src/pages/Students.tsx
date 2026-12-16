@@ -15,13 +15,16 @@ export const Students = () => {
   const [editingStudent, setEditingStudent] = useState<Student | undefined>();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
     loadStudents();
   }, []);
 
   const loadStudents = async () => {
-    const data = await studentService.getAll();
-    setStudents(data);
+    try {
+      setStudents(await studentService.getAll());
+      setUnavailable(false);
+    } catch { setUnavailable(true); }
   };
 
   const handleSaveStudent = async (studentData: Omit<Student, 'id'>) => {
@@ -76,6 +79,7 @@ export const Students = () => {
     s.rollNumber.toLowerCase().includes(search.toLowerCase())
   );
 
+  if (unavailable) return <div role="alert" className="p-6">Could not load this view. <button className="underline" onClick={loadStudents}>Try again</button></div>;
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">

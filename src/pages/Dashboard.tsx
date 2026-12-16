@@ -12,13 +12,16 @@ export const Dashboard = () => {
     attendancePercentage: 0
   });
 
+  const [unavailable, setUnavailable] = useState(false);
   useEffect(() => {
     loadStats();
   }, []);
 
   const loadStats = async () => {
-    const data = await attendanceService.getStats();
-    setStats(data);
+    try {
+      setStats(await attendanceService.getStats());
+      setUnavailable(false);
+    } catch { setUnavailable(true); }
   };
 
   const statCards = [
@@ -74,6 +77,7 @@ export const Dashboard = () => {
 
   const insights = generateInsights();
 
+  if (unavailable) return <div role="alert" className="p-6">Could not load this view. <button className="underline" onClick={loadStats}>Try again</button></div>;
   return (
     <div className="space-y-6">
       <div>

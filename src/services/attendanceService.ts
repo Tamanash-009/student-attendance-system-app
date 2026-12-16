@@ -9,7 +9,7 @@ export const attendanceService = {
     const { data, error } = await supabase.from(TABLE_NAME).select('*');
     if (error) {
       console.error('Error fetching attendance:', error);
-      return [];
+      throw error;
     }
     return data as AttendanceRecord[];
   },
@@ -21,7 +21,7 @@ export const attendanceService = {
       .eq('date', date);
     if (error) {
       console.error('Error fetching attendance by date:', error);
-      return [];
+      throw error;
     }
     return data as AttendanceRecord[];
   },
@@ -29,24 +29,14 @@ export const attendanceService = {
   markAttendance: async (studentId: string, date: string, status: 'Present' | 'Absent'): Promise<AttendanceRecord> => {
     const record: AttendanceRecord = { studentId, date, status };
     
-    // UPSERT logical approach based on composite primary key or match
-    // Supabase allows standard upsert if there's a primary key constraint
-    // For simplicity, we delete existing then insert
-    await supabase.from(TABLE_NAME)
-      .delete()
-      .match({ studentId, date });
-      
-    const { error } = await supabase.from(TABLE_NAME).insert([record]);
-    
-    if (error) throw error;
+    await attendanceService.markMultiple([record]);
     return record;
   },
 
   markMultiple: async (records: AttendanceRecord[]): Promise<void> => {
-    for (const record of records) {
-      await supabase.from(TABLE_NAME).delete().match({ studentId: record.studentId, date: record.date });
-    }
-    const { error } = await supabase.from(TABLE_NAME).insert(records);
+    if (!records.length) return;
+    const {error} = await supabase.from(TABLE_NAME)
+      .upsert(records, {onConflict: 'studentId,date'});
     if (error) throw error;
   },
 
